@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestión de Procesos y Evaluaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --bg:#FAFAF6;
+    --surface:#FFFFFF;
+    --ink:#1F2933;
+    --ink-soft:#6B7280;
+    --line:#E3E0D6;
+    --teal:#0F5257;
+    --teal-bg:#E4EEEE;
+    --violet:#6B4E8E;
+    --violet-bg:#EEE9F3;
+    --amber:#B4700F;
+    --amber-bg:#FBEEDC;
+    --terracotta:#B23A48;
+    --terracotta-bg:#F8E4E3;
+    --sage:#4F7942;
+    --sage-bg:#EAF0E4;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    display:grid;
+    grid-template-columns:280px 1fr;
+    min-height:100vh;
+  }
+  /* SIDEBAR */
+  .sidebar{
+    border-right:1px solid var(--line);
+    padding:28px 22px;
+    background:var(--surface);
+    display:flex;
+    flex-direction:column;
+    gap:24px;
+  }
+  .brand{
+    font-family:'Fraunces',serif;
+    font-size:22px;
+    font-weight:600;
+    line-height:1.25;
+    color:var(--ink);
+  }
+  .brand span{
+    display:block;
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    font-weight:500;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    margin-top:4px;
+  }
+  .sidebar-block{display:flex; flex-direction:column; gap:10px;}
+  .sidebar-block h3{
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+    margin:0;
+  }
+  .summary{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .summary-card{
+    background:var(--bg);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:11px 12px;
+  }
+  .summary-card .num{
+    font-family:'Fraunces',serif;
+    font-size:23px;
+    font-weight:600;
+    line-height:1;
+  }
+  .summary-card .label{
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:5px;
+    line-height:1.3;
+  }
+  .summary-card.vencidos .num{color:var(--terracotta);}
+  .summary-card.encurso .num{color:var(--teal);}
+
+  .backup{
+    margin-top:auto;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding-top:18px;
+    border-top:1px solid var(--line);
+  }
+  .btn-ghost{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    padding:8px 10px;
+    border-radius:8px;
+    font-size:12.5px;
+    cursor:pointer;
+    text-align:left;
+  }
+  .btn-ghost:hover{border-color:var(--teal); color:var(--teal);}
+
+  select, input[type=text], input[type=date], input[type=number], textarea{
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    padding:9px 11px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--surface);
+    color:var(--ink);
+    width:100%;
+  }
+  select:focus-visible, input:focus-visible, textarea:focus-visible, button:focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:1px;
+  }
+
+  /* MAIN */
+  main{padding:28px 34px 60px; max-width:1000px;}
+
+  .section{margin-bottom:44px;}
+  .section-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:6px;
+  }
+  .section-title{
+    font-family:'Fraunces',serif;
+    font-size:21px;
+    font-weight:600;
+  }
+  .section-sub{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:2px 0 16px;
+  }
+  .section-toolbar{
+    display:flex;
+    gap:10px;
+    margin-bottom:16px;
+  }
+  .section-toolbar input[type=text]{flex:1;}
+  .section-toolbar select{max-width:190px;}
+
+  .btn-primary{
+    background:var(--teal);
+    color:#fff;
+    border:none;
+    padding:9px 16px;
+    border-radius:8px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .btn-primary:hover{background:#0B3D41;}
+  .btn-primary.violet{background:var(--violet);}
+  .btn-primary.violet:hover{background:#523A6E;}
+
+  .board{display:flex; flex-direction:column; gap:14px;}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 20px;
+  }
+  .card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:12px;
+  }
+  .card-title{
+    font-family:'Fraunces',serif;
+    font-size:18px;
+    font-weight:600;
+  }
+  .card-sub{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    font-weight:600;
+    padding:4px 10px;
+    border-radius:20px;
+    white-space:nowrap;
+  }
+  .badge .dot{width:7px;height:7px;border-radius:50%;}
+  .badge.st-pendiente{background:#EEF1F0; color:var(--ink-soft);}
+  .badge.st-pendiente .dot{background:var(--ink-soft);}
+  .badge.st-proceso{background:var(--teal-bg); color:var(--teal);}
+  .badge.st-proceso .dot{background:var(--teal);}
+  .badge.st-evaluacion{background:var(--violet-bg); color:var(--violet);}
+  .badge.st-evaluacion .dot{background:var(--violet);}
+  .badge.st-enviado{background:var(--sage-bg); color:var(--sage);}
+  .badge.st-enviado .dot{background:var(--sage);}
+  .badge.st-cerrado{background:var(--sage-bg); color:var(--sage);}
+  .badge.st-cerrado .dot{background:var(--sage);}
+  .badge.st-cancelado{background:var(--terracotta-bg); color:var(--terracotta);}
+  .badge.st-cancelado .dot{background:var(--terracotta);}
+
+  .plazo-wrap{margin-top:14px;}
+  .plazo-text{font-size:12.5px; margin-bottom:5px; display:flex; justify-content:space-between; color:var(--ink-soft);}
+  .plazo-text strong{color:var(--ink); font-weight:600;}
+  .plazo-bar{height:6px; background:#EEECE4; border-radius:4px; overflow:hidden;}
+  .plazo-fill{height:100%; border-radius:4px;}
+
+  .card-meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:18px;
+    margin-top:14px;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .card-meta b{color:var(--ink); font-weight:600;}
+  .card-notes{
+    margin-top:10px;
+    font-size:13px;
+    color:var(--ink-soft);
+    line-height:1.5;
+  }
+  .card-file{
+    margin-top:12px;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:13px;
+    color:var(--teal);
+    text-decoration:none;
+    border:1px solid var(--line);
+    padding:6px 10px;
+    border-radius:8px;
+  }
+  .card-file:hover{border-color:var(--teal);}
+  .card-actions{
+    display:flex;
+    gap:8px;
+    margin-top:14px;
+    border-top:1px solid var(--line);
+    padding-top:12px;
+  }
+  .card-actions button{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-size:13px;
+    cursor:pointer;
+    padding:4px 6px;
+  }
+  .card-actions button:hover{color:var(--teal);}
+  .card-actions button.danger:hover{color:var(--terracotta);}
+
+  .empty-state{
+    text-align:center;
+    padding:44px 20px;
+    color:var(--ink-soft);
+    border:1px dashed var(--line);
+    border-radius:var(--radius);
+  }
+  .empty-state .big{
+    font-family:'Fraunces',serif;
+    font-size:18px;
+    color:var(--ink);
+    margin-bottom:6px;
+  }
+
+  /* MODAL */
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(31,41,51,.45);
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:40px 16px;
+    overflow-y:auto;
+    z-index:50;
+  }
+  .modal-overlay.hidden{display:none;}
+  .modal{
+    background:var(--surface);
+    border-radius:14px;
+    padding:28px 30px 24px;
+    width:100%;
+    max-width:560px;
+  }
+  .modal h2{
+    font-family:'Fraunces',serif;
+    font-size:20px;
+    margin:0 0 18px;
+  }
+  .form-row{margin-bottom:14px;}
+  .form-row label{
+    display:block;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .form-grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .form-grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;}
+  .modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top:20px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+  }
+  .btn-secondary{
+    background:none;
+    border:1px solid var(--line);
+    padding:10px 16px;
+    border-radius:8px;
+    font-size:14px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .file-current{font-size:12.5px; color:var(--ink-soft); margin-top:6px;}
+
+  .dropzone{
+    position:relative;
+    border:1.5px dashed var(--line);
+    border-radius:10px;
+    padding:18px 14px;
+    text-align:center;
+    font-size:13px;
+    color:var(--ink-soft);
+    background:var(--bg);
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .dropzone:hover{border-color:var(--teal); color:var(--teal);}
+  .dropzone.dragover{
+    border-color:var(--teal);
+    background:var(--teal-bg);
+    color:var(--teal);
+  }
+  .dropzone input[type=file]{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    opacity:0;
+    cursor:pointer;
+  }
+
+  .cv-row{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    margin-bottom:8px;
+  }
+  .cv-row input[type=text]{flex:1;}
+  .cv-dropzone{
+    position:relative;
+    border:1.5px dashed var(--line);
+    border-radius:8px;
+    padding:9px 10px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    background:var(--bg);
+    cursor:pointer;
+    white-space:nowrap;
+    flex:1.3;
+    text-align:center;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .cv-dropzone:hover{border-color:var(--teal); color:var(--teal);}
+  .cv-dropzone.dragover{border-color:var(--teal); background:var(--teal-bg); color:var(--teal);}
+  .cv-dropzone input[type=file]{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;}
+  .cv-remove{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    cursor:pointer;
+    font-size:18px;
+    line-height:1;
+    padding:6px 8px;
+  }
+  .cv-remove:hover{color:var(--terracotta);}
+  .cv-add-btn{
+    background:none;
+    border:1px dashed var(--line);
+    color:var(--teal);
+    padding:9px 12px;
+    border-radius:8px;
+    font-size:13px;
+    cursor:pointer;
+    width:100%;
+    margin-top:2px;
+  }
+  .cv-add-btn:hover{border-color:var(--teal); background:var(--teal-bg);}
+
+  .card-cvs-label{
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--ink-soft);
+    margin-top:14px;
+    margin-bottom:6px;
+  }
+  .card-cvs{display:flex; flex-direction:column; gap:6px;}
+  .card-cvs .cv-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:13px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:7px 10px;
+    gap:10px;
+  }
+  .card-cvs .cv-item a{color:var(--teal); text-decoration:none; white-space:nowrap;}
+  .card-cvs .cv-item a:hover{text-decoration:underline;}
+  .card-cvs .cv-item .sin-cv{color:var(--ink-soft); font-size:12px; white-space:nowrap;}
+  .cv-feedback-view{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    font-style:italic;
+    padding:2px 10px 8px;
+  }
+
+  .cv-block{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px;
+    margin-bottom:10px;
+    background:var(--bg);
+  }
+  .cv-block .cv-row{margin-bottom:8px;}
+  .cv-block textarea{font-size:13px; padding:8px 10px;}
+
+  .btn-ai{
+    background:var(--violet);
+    color:#fff;
+    border:none;
+    padding:9px 16px;
+    border-radius:8px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .btn-ai:hover{background:#523A6E;}
+  .btn-ai:disabled{opacity:.6; cursor:not-allowed;}
+
+  .ext-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .ext-row input[type=checkbox]{width:18px; height:18px; accent-color:var(--violet); cursor:pointer; flex-shrink:0;}
+  .ext-row input[type=text]{flex:1;}
+  .ext-row select{flex:1.4;}
+  .ext-hint{font-size:12.5px; color:var(--ink-soft); margin-bottom:14px; margin-top:-6px;}
+
+  .badge.confidencial{
+    background:var(--terracotta-bg);
+    color:var(--terracotta);
+  }
+  .badge.confidencial .dot{background:var(--terracotta);}
+
+  .check-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .check-row input[type=checkbox]{
+    width:17px;
+    height:17px;
+    accent-color:var(--terracotta);
+    cursor:pointer;
+  }
+  .check-row label{
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink);
+    cursor:pointer;
+    margin:0;
+  }
+
+  @media (max-width: 860px){
+    .app{grid-template-columns:1fr;}
+    .sidebar{
+      flex-direction:row;
+      flex-wrap:wrap;
+      align-items:center;
+      padding:16px 18px;
+      gap:14px;
+    }
+    .sidebar-block{width:100%;}
+    .summary{grid-template-columns:repeat(4,1fr); flex:1;}
+    .backup{display:none;}
+    main{padding:20px;}
+    .form-grid2, .form-grid3{grid-template-columns:1fr;}
+    .section-toolbar{flex-direction:column;}
+    .section-toolbar select{max-width:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">Deneb<span>Procesos y evaluaciones</span></div>
+
+    <div class="sidebar-block">
+      <h3>Procesos de selección</h3>
+      <div class="summary" id="summary-procesos"></div>
+    </div>
+
+    <div class="sidebar-block">
+      <h3>Evaluaciones psicolaborales</h3>
+      <div class="summary" id="summary-evaluaciones"></div>
+    </div>
+
+    <div class="backup">
+      <button class="btn-ghost" id="btn-export">⬇ Exportar respaldo (JSON)</button>
+      <button class="btn-ghost" id="btn-import">⬆ Importar respaldo</button>
+      <input type="file" id="import-input" accept="application/json" style="display:none;">
+    </div>
+  </aside>
+
+  <main>
+    <!-- SECCIÓN PROCESOS -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">Procesos de selección</div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-ai" id="btn-abrir-calendario">📅 Candidatos de hoy (Calendar)</button>
+          <button class="btn-primary" id="btn-new-proceso">+ Nuevo proceso</button>
+        </div>
+      </div>
+      <div class="section-sub">Requerimientos de reclutamiento asignados, con plazos y candidatos.</div>
+
+      <div class="section-toolbar">
+        <input type="text" id="search-procesos" placeholder="Buscar por cargo o cliente...">
+        <select id="f-estado-procesos">
+          <option value="todos">Todos los estados</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="En proceso">En proceso</option>
+          <option value="En evaluación">En evaluación</option>
+          <option value="Enviado a cliente">Enviado a cliente</option>
+          <option value="Cerrado">Cerrado</option>
+          <option value="Cancelado">Cancelado</option>
+        </select>
+        <select id="f-sort-procesos">
+          <option value="plazo">Plazo más urgente</option>
+          <option value="reciente">Asignación más reciente</option>
+          <option value="cliente">Cliente A-Z</option>
+        </select>
+      </div>
+
+      <div class="board" id="board-procesos"></div>
+      <div class="empty-state" id="empty-procesos" style="display:none;">
+        <div class="big">Aún no tienes procesos cargados</div>
+        <p>Agrega el primer requerimiento para empezar a seguir sus plazos.</p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN EVALUACIONES -->
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">Evaluaciones psicolaborales</div>
+        <button class="btn-primary violet" id="btn-new-evaluacion">+ Nueva evaluación</button>
+      </div>
+      <div class="section-sub">Evaluaciones individuales por candidato, con plazo de entrega del informe.</div>
+
+      <div class="section-toolbar">
+        <input type="text" id="search-evaluaciones" placeholder="Buscar por candidato, RUT, cargo, cliente o ciudad...">
+        <select id="f-estado-evaluaciones">
+          <option value="todos">Todos los estados</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="En proceso">En proceso</option>
+          <option value="Informe entregado">Informe entregado</option>
+        </select>
+        <select id="f-sort-evaluaciones">
+          <option value="plazo">Plazo más urgente</option>
+          <option value="reciente">Evaluación más reciente</option>
+        </select>
+      </div>
+
+      <div class="board" id="board-evaluaciones"></div>
+      <div class="empty-state" id="empty-evaluaciones" style="display:none;">
+        <div class="big">Aún no tienes evaluaciones cargadas</div>
+        <p>Agrega la primera evaluación para seguir su plazo de entrega.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL PROCESO -->
+<div class="modal-overlay hidden" id="modal-proceso-overlay">
+  <div class="modal">
+    <h2 id="modal-proceso-title">Nuevo proceso</h2>
+    <form id="proceso-form">
+      <input type="hidden" id="p-id">
+
+      <div class="form-grid2">
+        <div class="form-row">
+          <label for="p-cargo">Cargo *</label>
+          <input type="text" id="p-cargo" required>
+        </div>
+        <div class="form-row">
+          <label for="p-cliente">Cliente / Empresa *</label>
+          <input type="text" id="p-cliente" required>
+        </div>
+      </div>
+
+      <div class="check-row">
+        <input type="checkbox" id="p-confidencial">
+        <label for="p-confidencial">🔒 Cargo confidencial</label>
+      </div>
+
+      <div class="form-row">
+        <label for="p-renta">Renta ofrecida</label>
+        <input type="text" id="p-renta" placeholder="Ej: $900.000 líquido, a convenir...">
+      </div>
+
+      <div class="form-grid2">
+        <div class="form-row">
+          <label for="p-fasignacion">Fecha de asignación</label>
+          <input type="date" id="p-fasignacion">
+        </div>
+        <div class="form-row">
+          <label for="p-flimite">Plazo límite</label>
+          <input type="date" id="p-flimite">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="p-estado">Estado</label>
+        <select id="p-estado">
+          <option>Pendiente</option>
+          <option>En proceso</option>
+          <option>En evaluación</option>
+          <option>Enviado a cliente</option>
+          <option>Cerrado</option>
+          <option>Cancelado</option>
+        </select>
+      </div>
+
+      <div class="form-grid3">
+        <div class="form-row">
+          <label for="p-postulados">Postulados</label>
+          <input type="number" min="0" id="p-postulados" value="0">
+        </div>
+        <div class="form-row">
+          <label for="p-evaluados">Evaluados</label>
+          <input type="number" min="0" id="p-evaluados" value="0">
+        </div>
+        <div class="form-row">
+          <label for="p-enviados">Enviados a cliente</label>
+          <input type="number" min="0" id="p-enviados" value="0">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="p-notas">Notas</label>
+        <textarea id="p-notas" rows="3"></textarea>
+      </div>
+
+      <div class="form-row">
+        <label for="p-archivo">Descriptor / perfil de cargo (Word o PDF)</label>
+        <div class="dropzone" id="dropzone">
+          <span id="dropzone-text">Arrastra aquí el archivo o haz clic para buscarlo</span>
+          <input type="file" id="p-archivo" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        </div>
+        <div class="file-current" id="file-current"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Candidatos enviados (CVs)</label>
+        <div id="cv-rows-container"></div>
+        <button type="button" class="cv-add-btn" id="btn-add-cv">+ Agregar candidato</button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-cancel-proceso">Cancelar</button>
+        <button type="submit" class="btn-primary">Guardar proceso</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL EVALUACIÓN -->
+<div class="modal-overlay hidden" id="modal-evaluacion-overlay">
+  <div class="modal">
+    <h2 id="modal-evaluacion-title">Nueva evaluación</h2>
+    <form id="evaluacion-form">
+      <input type="hidden" id="e-id">
+
+      <div class="form-grid2">
+        <div class="form-row">
+          <label for="e-rut">RUT *</label>
+          <input type="text" id="e-rut" placeholder="12.345.678-9" required>
+        </div>
+        <div class="form-row">
+          <label for="e-candidato">Candidato / Postulante *</label>
+          <input type="text" id="e-candidato" required>
+        </div>
+      </div>
+
+      <div class="form-grid2">
+        <div class="form-row">
+          <label for="e-cargo">Cargo *</label>
+          <input type="text" id="e-cargo" required>
+        </div>
+        <div class="form-row">
+          <label for="e-cliente">Cliente</label>
+          <input type="text" id="e-cliente">
+        </div>
+      </div>
+
+      <div class="form-grid2">
+        <div class="form-row">
+          <label for="e-solicitante">Nombre solicitante</label>
+          <input type="text" id="e-solicitante">
+        </div>
+        <div class="form-row">
+          <label for="e-ciudad">Ciudad</label>
+          <input type="text" id="e-ciudad">
+        </div>
+      </div>
+
+      <div class="form-grid2">
+        <div class="form-row">
+          <label for="e-fevaluacion">Fecha de evaluación</label>
+          <input type="date" id="e-fevaluacion">
+        </div>
+        <div class="form-row">
+          <label for="e-fentrega">Plazo de entrega de informe</label>
+          <input type="date" id="e-fentrega">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="e-estado">Estado</label>
+        <select id="e-estado">
+          <option>Pendiente</option>
+          <option>En proceso</option>
+          <option>Informe entregado</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="e-notas">Notas</label>
+        <textarea id="e-notas" rows="3"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-cancel-evaluacion">Cancelar</button>
+        <button type="submit" class="btn-primary violet">Guardar evaluación</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL GOOGLE CALENDAR -->
+<div class="modal-overlay hidden" id="modal-calendario-overlay">
+  <div class="modal">
+    <h2>📅 Candidatos de hoy</h2>
+    <p class="ext-hint">Lee los eventos de tu Google Calendar de hoy e intenta reconocer el cargo y el nombre del candidato según el título del evento, para dejarlos listos para agregar al proceso correspondiente.</p>
+
+    <div id="calendario-conectar">
+      <button type="button" class="btn-ai" id="btn-conectar-calendar">Conectar con Google Calendar</button>
+    </div>
+
+    <div id="calendario-resultados" style="margin-top:18px;"></div>
+
+    <div class="modal-actions" style="justify-content:flex-end;">
+      <button type="button" class="btn-secondary" id="btn-cerrar-calendario">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- IndexedDB ---------- */
+const DB_NAME = 'procesos_seleccion_db';
+const DB_VERSION = 2;
+const STORE_PROCESOS = 'procesos';
+const STORE_EVALUACIONES = 'evaluaciones';
+let db;
+
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const _db = e.target.result;
+      if(!_db.objectStoreNames.contains(STORE_PROCESOS)){
+        _db.createObjectStore(STORE_PROCESOS, { keyPath: 'id' });
+      }
+      if(!_db.objectStoreNames.contains(STORE_EVALUACIONES)){
+        _db.createObjectStore(STORE_EVALUACIONES, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbPut(store, record){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(record);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbDelete(store, id){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function dbGetAll(store){
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+/* ---------- State ---------- */
+let procesos = [];
+let evaluaciones = [];
+let filtrosProcesos = { estado:'todos', busqueda:'', orden:'plazo' };
+let filtrosEvaluaciones = { estado:'todos', busqueda:'', orden:'plazo' };
+
+/* ---------- Helpers ---------- */
+function uid(prefix){ return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,8); }
+
+function diasEntre(a, b){
+  const ms = new Date(b) - new Date(a);
+  return Math.round(ms / (1000*60*60*24));
+}
+
+function escapeHTML(str){
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+function escapeAttr(str){
+  return (str || '')
+    .replace(/&/g,'&amp;')
+    .replace(/"/g,'&quot;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;');
+}
+
+function estadoClaseProceso(estado){
+  return {
+    'Pendiente':'st-pendiente',
+    'En proceso':'st-proceso',
+    'En evaluación':'st-evaluacion',
+    'Enviado a cliente':'st-enviado',
+    'Cerrado':'st-cerrado',
+    'Cancelado':'st-cancelado'
+  }[estado] || 'st-pendiente';
+}
+
+function estadoClaseEvaluacion(estado){
+  return {
+    'Pendiente':'st-pendiente',
+    'En proceso':'st-proceso',
+    'Informe entregado':'st-cerrado'
+  }[estado] || 'st-pendiente';
+}
+
+function estaActivoProceso(estado){
+  return estado !== 'Cerrado' && estado !== 'Cancelado';
+}
+function estaActivaEvaluacion(estado){
+  return estado !== 'Informe entregado';
+}
+
+function calcularPlazo(fechaInicio, fechaLimite){
+  if(!fechaLimite) return null;
+  const hoy = new Date().toISOString().slice(0,10);
+  const diasRestantes = diasEntre(hoy, fechaLimite);
+  let totalDias = null;
+  if(fechaInicio){
+    totalDias = diasEntre(fechaInicio, fechaLimite) || 1;
+  }
+  let pct = 0;
+  if(totalDias){
+    const transcurridos = diasEntre(fechaInicio, hoy);
+    pct = Math.min(100, Math.max(0, (transcurridos/totalDias)*100));
+  } else {
+    pct = diasRestantes <= 0 ? 100 : (diasRestantes <= 5 ? 80 : 30);
+  }
+  let color = 'var(--teal)';
+  let texto = '';
+  if(diasRestantes < 0){
+    color = 'var(--terracotta)';
+    texto = `Vencido hace ${Math.abs(diasRestantes)} día${Math.abs(diasRestantes)===1?'':'s'}`;
+    pct = 100;
+  } else if(diasRestantes === 0){
+    color = 'var(--terracotta)';
+    texto = 'Vence hoy';
+    pct = 100;
+  } else if(diasRestantes <= 5){
+    color = 'var(--amber)';
+    texto = `Quedan ${diasRestantes} día${diasRestantes===1?'':'s'}`;
+  } else {
+    texto = `Quedan ${diasRestantes} días`;
+  }
+  return { pct, color, texto, diasRestantes };
+}
+
+/* ---------- Resumen ---------- */
+function renderResumenProcesos(){
+  const total = procesos.length;
+  const pendientes = procesos.filter(p => p.estado === 'Pendiente').length;
+  const enCurso = procesos.filter(p => ['En proceso','En evaluación','Enviado a cliente'].includes(p.estado)).length;
+  const vencidos = procesos.filter(p => {
+    if(!estaActivoProceso(p.estado) || !p.fechaLimite) return false;
+    return diasEntre(new Date().toISOString().slice(0,10), p.fechaLimite) < 0;
+  }).length;
+
+  document.getElementById('summary-procesos').innerHTML = `
+    <div class="summary-card"><div class="num">${total}</div><div class="label">Total</div></div>
+    <div class="summary-card"><div class="num">${pendientes}</div><div class="label">Pendientes</div></div>
+    <div class="summary-card encurso"><div class="num">${enCurso}</div><div class="label">En curso</div></div>
+    <div class="summary-card vencidos"><div class="num">${vencidos}</div><div class="label">Vencidos</div></div>
+  `;
+}
+
+function renderResumenEvaluaciones(){
+  const total = evaluaciones.length;
+  const pendientes = evaluaciones.filter(e => e.estado === 'Pendiente').length;
+  const enCurso = evaluaciones.filter(e => e.estado === 'En proceso').length;
+  const vencidas = evaluaciones.filter(e => {
+    if(!estaActivaEvaluacion(e.estado) || !e.fechaEntrega) return false;
+    return diasEntre(new Date().toISOString().slice(0,10), e.fechaEntrega) < 0;
+  }).length;
+
+  document.getElementById('summary-evaluaciones').innerHTML = `
+    <div class="summary-card"><div class="num">${total}</div><div class="label">Total</div></div>
+    <div class="summary-card"><div class="num">${pendientes}</div><div class="label">Pendientes</div></div>
+    <div class="summary-card encurso"><div class="num">${enCurso}</div><div class="label">En curso</div></div>
+    <div class="summary-card vencidos"><div class="num">${vencidas}</div><div class="label">Vencidas</div></div>
+  `;
+}
+
+/* ---------- Filtrado y orden ---------- */
+function procesosFiltrados(){
+  let lista = [...procesos];
+  if(filtrosProcesos.estado !== 'todos') lista = lista.filter(p => p.estado === filtrosProcesos.estado);
+  if(filtrosProcesos.busqueda){
+    const q = filtrosProcesos.busqueda.toLowerCase();
+    lista = lista.filter(p => (p.cargo||'').toLowerCase().includes(q) || (p.cliente||'').toLowerCase().includes(q));
+  }
+  if(filtrosProcesos.orden === 'plazo'){
+    lista.sort((a,b) => {
+      const pa = calcularPlazo(a.fechaAsignacion, a.fechaLimite), pb = calcularPlazo(b.fechaAsignacion, b.fechaLimite);
+      const da = pa ? pa.diasRestantes : Infinity, dbb = pb ? pb.diasRestantes : Infinity;
+      return da - dbb;
+    });
+  } else if(filtrosProcesos.orden === 'reciente'){
+    lista.sort((a,b) => (b.fechaAsignacion||'').localeCompare(a.fechaAsignacion||''));
+  } else if(filtrosProcesos.orden === 'cliente'){
+    lista.sort((a,b) => (a.cliente||'').localeCompare(b.cliente||''));
+  }
+  return lista;
+}
+
+function evaluacionesFiltradas(){
+  let lista = [...evaluaciones];
+  if(filtrosEvaluaciones.estado !== 'todos') lista = lista.filter(e => e.estado === filtrosEvaluaciones.estado);
+  if(filtrosEvaluaciones.busqueda){
+    const q = filtrosEvaluaciones.busqueda.toLowerCase();
+    lista = lista.filter(e =>
+      (e.candidato||'').toLowerCase().includes(q) ||
+      (e.cargo||'').toLowerCase().includes(q) ||
+      (e.rut||'').toLowerCase().includes(q) ||
+      (e.cliente||'').toLowerCase().includes(q) ||
+      (e.ciudad||'').toLowerCase().includes(q)
+    );
+  }
+  if(filtrosEvaluaciones.orden === 'plazo'){
+    lista.sort((a,b) => {
+      const pa = calcularPlazo(a.fechaEvaluacion, a.fechaEntrega), pb = calcularPlazo(b.fechaEvaluacion, b.fechaEntrega);
+      const da = pa ? pa.diasRestantes : Infinity, dbb = pb ? pb.diasRestantes : Infinity;
+      return da - dbb;
+    });
+  } else if(filtrosEvaluaciones.orden === 'reciente'){
+    lista.sort((a,b) => (b.fechaEvaluacion||'').localeCompare(a.fechaEvaluacion||''));
+  }
+  return lista;
+}
+
+/* ---------- Render tarjetas ---------- */
+function claseResultadoCV(resultado){
+  if(resultado === 'Avanza') return 'st-cerrado';
+  if(resultado === 'No avanza') return 'st-cancelado';
+  return 'st-pendiente';
+}
+
+function renderBoardProcesos(){
+  const lista = procesosFiltrados();
+  const board = document.getElementById('board-procesos');
+  const empty = document.getElementById('empty-procesos');
+
+  if(procesos.length === 0){ board.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+
+  if(lista.length === 0){
+    board.innerHTML = `<div class="empty-state"><div class="big">Sin resultados</div><p>Ningún proceso coincide con el filtro actual.</p></div>`;
+    return;
+  }
+
+  board.innerHTML = lista.map(p => {
+    const plazo = calcularPlazo(p.fechaAsignacion, p.fechaLimite);
+    const plazoHTML = plazo ? `
+      <div class="plazo-wrap">
+        <div class="plazo-text"><span>${plazo.texto}</span><strong>${p.fechaLimite}</strong></div>
+        <div class="plazo-bar"><div class="plazo-fill" style="width:${plazo.pct}%; background:${plazo.color};"></div></div>
+      </div>` : '';
+
+    const archivoHTML = p.archivoNombre ? `<a class="card-file" href="#" data-id="${p.id}" data-action="descargar">📎 ${escapeHTML(p.archivoNombre)}</a>` : '';
+
+    const cvsHTML = (p.candidatosCVs && p.candidatosCVs.length) ? `
+      <div class="card-cvs-label">Candidatos enviados (${p.candidatosCVs.length})</div>
+      <div class="card-cvs">
+        ${p.candidatosCVs.map(c => `
+          <div>
+            <div class="cv-item">
+              <span>${escapeHTML(c.nombre || 'Sin nombre')} <span class="badge ${claseResultadoCV(c.resultado)}">${c.resultado || 'Pendiente'}</span></span>
+              ${c.archivoBlob ? `<a href="#" data-action="descargar-cv" data-id="${p.id}" data-cvid="${c.id}">📎 ${escapeHTML(c.archivoNombre)}</a>` : '<span class="sin-cv">Sin CV</span>'}
+            </div>
+            ${c.feedback ? `<div class="cv-feedback-view">💬 ${escapeHTML(c.feedback)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>` : '';
+
+    return `
+      <div class="card" data-id="${p.id}">
+        <div class="card-top">
+          <div>
+            <div class="card-title">${escapeHTML(p.cargo)}</div>
+            <div class="card-sub">${escapeHTML(p.cliente)}</div>
+          </div>
+          <span class="badge ${estadoClaseProceso(p.estado)}"><span class="dot"></span>${p.estado}</span>
+        </div>
+        ${p.confidencial ? `<div style="margin-top:8px;"><span class="badge confidencial"><span class="dot"></span>🔒 Confidencial</span></div>` : ''}
+        ${plazoHTML}
+        <div class="card-meta">
+          ${p.renta ? `<span>Renta: <b>${escapeHTML(p.renta)}</b></span>` : ''}
+          <span><b>${p.postulados||0}</b> postulados</span>
+          <span><b>${p.evaluados||0}</b> evaluados</span>
+          <span><b>${p.enviados||0}</b> enviados a cliente</span>
+        </div>
+        ${p.notas ? `<div class="card-notes">${escapeHTML(p.notas)}</div>` : ''}
+        ${archivoHTML}
+        ${cvsHTML}
+        <div class="card-actions">
+          <button data-action="editar" data-id="${p.id}">Editar</button>
+          <button class="danger" data-action="eliminar" data-id="${p.id}">Eliminar</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderBoardEvaluaciones(){
+  const lista = evaluacionesFiltradas();
+  const board = document.getElementById('board-evaluaciones');
+  const empty = document.getElementById('empty-evaluaciones');
+
+  if(evaluaciones.length === 0){ board.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+
+  if(lista.length === 0){
+    board.innerHTML = `<div class="empty-state"><div class="big">Sin resultados</div><p>Ninguna evaluación coincide con el filtro actual.</p></div>`;
+    return;
+  }
+
+  board.innerHTML = lista.map(ev => {
+    const plazo = calcularPlazo(ev.fechaEvaluacion, ev.fechaEntrega);
+    const plazoHTML = plazo ? `
+      <div class="plazo-wrap">
+        <div class="plazo-text"><span>${plazo.texto}</span><strong>${ev.fechaEntrega}</strong></div>
+        <div class="plazo-bar"><div class="plazo-fill" style="width:${plazo.pct}%; background:${plazo.color};"></div></div>
+      </div>` : '';
+
+    return `
+      <div class="card" data-id="${ev.id}">
+        <div class="card-top">
+          <div>
+            <div class="card-title">${escapeHTML(ev.candidato)}</div>
+            <div class="card-sub">${escapeHTML(ev.cargo)}${ev.cliente ? ' — ' + escapeHTML(ev.cliente) : ''}</div>
+          </div>
+          <span class="badge ${estadoClaseEvaluacion(ev.estado)}"><span class="dot"></span>${ev.estado}</span>
+        </div>
+        ${plazoHTML}
+        <div class="card-meta">
+          ${ev.rut ? `<span>RUT: <b>${escapeHTML(ev.rut)}</b></span>` : ''}
+          ${ev.ciudad ? `<span>Ciudad: <b>${escapeHTML(ev.ciudad)}</b></span>` : ''}
+          ${ev.solicitante ? `<span>Solicitante: <b>${escapeHTML(ev.solicitante)}</b></span>` : ''}
+        </div>
+        ${ev.notas ? `<div class="card-notes">${escapeHTML(ev.notas)}</div>` : ''}
+        <div class="card-actions">
+          <button data-action="editar" data-id="${ev.id}">Editar</button>
+          <button class="danger" data-action="eliminar" data-id="${ev.id}">Eliminar</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTodo(){
+  renderResumenProcesos();
+  renderResumenEvaluaciones();
+  renderBoardProcesos();
+  renderBoardEvaluaciones();
+}
+
+/* ---------- Modal Proceso ---------- */
+const overlayProceso = document.getElementById('modal-proceso-overlay');
+const formProceso = document.getElementById('proceso-form');
+let archivoTemp = null;
+let candidatosCVsTemp = [];
+
+function renderCVRows(){
+  const cont = document.getElementById('cv-rows-container');
+  cont.innerHTML = candidatosCVsTemp.map(c => `
+    <div class="cv-block" data-cvid="${c.id}">
+      <div class="cv-row">
+        <input type="text" class="cv-nombre-input" data-cvid="${c.id}" placeholder="Nombre del candidato" value="${escapeAttr(c.nombre)}">
+        <div class="cv-dropzone" data-cvid="${c.id}">
+          <span class="cv-dropzone-text">${c.archivoNombre ? '📎 ' + escapeHTML(c.archivoNombre) : 'Adjuntar CV'}</span>
+          <input type="file" class="cv-file-input" data-cvid="${c.id}" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        </div>
+        <button type="button" class="cv-remove" data-cvid="${c.id}" title="Quitar candidato">×</button>
+      </div>
+      <textarea class="cv-feedback-input" data-cvid="${c.id}" rows="2" placeholder="Feedback de la entrevista/evaluación (opcional)">${escapeHTML(c.feedback||'')}</textarea>
+      <select class="cv-resultado-input" data-cvid="${c.id}" style="margin-top:8px;">
+        <option value="Pendiente" ${(!c.resultado || c.resultado==='Pendiente') ? 'selected' : ''}>Resultado: Pendiente</option>
+        <option value="Avanza" ${c.resultado==='Avanza' ? 'selected' : ''}>Resultado: Avanza</option>
+        <option value="No avanza" ${c.resultado==='No avanza' ? 'selected' : ''}>Resultado: No avanza</option>
+      </select>
+    </div>
+  `).join('');
+}
+
+function validarArchivoCV(file){
+  const tiposValidos = ['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+  const nombreValido = /\.(pdf|doc|docx)$/i.test(file.name);
+  return tiposValidos.includes(file.type) || nombreValido;
+}
+
+const cvContainer = document.getElementById('cv-rows-container');
+
+cvContainer.addEventListener('input', (e) => {
+  if(e.target.classList.contains('cv-nombre-input')){
+    const entry = candidatosCVsTemp.find(c => c.id === e.target.dataset.cvid);
+    if(entry) entry.nombre = e.target.value;
+  }
+  if(e.target.classList.contains('cv-feedback-input')){
+    const entry = candidatosCVsTemp.find(c => c.id === e.target.dataset.cvid);
+    if(entry) entry.feedback = e.target.value;
+  }
+});
+
+cvContainer.addEventListener('change', (e) => {
+  if(e.target.classList.contains('cv-file-input')){
+    const entry = candidatosCVsTemp.find(c => c.id === e.target.dataset.cvid);
+    const file = e.target.files[0];
+    if(entry && file){
+      if(!validarArchivoCV(file)){ alert('Solo se pueden adjuntar archivos Word (.doc, .docx) o PDF.'); return; }
+      entry.archivoNombre = file.name;
+      entry.archivoTipo = file.type;
+      entry.archivoBlob = file;
+      renderCVRows();
+    }
+  }
+  if(e.target.classList.contains('cv-resultado-input')){
+    const entry = candidatosCVsTemp.find(c => c.id === e.target.dataset.cvid);
+    if(entry) entry.resultado = e.target.value;
+  }
+});
+
+cvContainer.addEventListener('click', (e) => {
+  if(e.target.classList.contains('cv-remove')){
+    candidatosCVsTemp = candidatosCVsTemp.filter(c => c.id !== e.target.dataset.cvid);
+    renderCVRows();
+  }
+});
+
+['dragenter','dragover'].forEach(evt => {
+  cvContainer.addEventListener(evt, (e) => {
+    const zone = e.target.closest('.cv-dropzone');
+    if(zone){ e.preventDefault(); zone.classList.add('dragover'); }
+  });
+});
+['dragleave','dragend'].forEach(evt => {
+  cvContainer.addEventListener(evt, (e) => {
+    const zone = e.target.closest('.cv-dropzone');
+    if(zone) zone.classList.remove('dragover');
+  });
+});
+cvContainer.addEventListener('drop', (e) => {
+  const zone = e.target.closest('.cv-dropzone');
+  if(!zone) return;
+  e.preventDefault();
+  zone.classList.remove('dragover');
+  const entry = candidatosCVsTemp.find(c => c.id === zone.dataset.cvid);
+  const file = e.dataTransfer.files[0];
+  if(entry && file){
+    if(!validarArchivoCV(file)){ alert('Solo se pueden adjuntar archivos Word (.doc, .docx) o PDF.'); return; }
+    entry.archivoNombre = file.name;
+    entry.archivoTipo = file.type;
+    entry.archivoBlob = file;
+    renderCVRows();
+  }
+});
+
+document.getElementById('btn-add-cv').addEventListener('click', () => {
+  candidatosCVsTemp.push({ id: uid('cv'), nombre:'', archivoNombre:null, archivoTipo:null, archivoBlob:null, feedback:'', resultado:'Pendiente' });
+  renderCVRows();
+});
+
+function abrirModalProceso(proceso){
+  archivoTemp = null;
+  document.getElementById('p-archivo').value = '';
+  document.getElementById('dropzone-text').textContent = 'Arrastra aquí el archivo o haz clic para buscarlo';
+  document.getElementById('modal-proceso-title').textContent = proceso ? 'Editar proceso' : 'Nuevo proceso';
+  document.getElementById('p-id').value = proceso ? proceso.id : '';
+  document.getElementById('p-cargo').value = proceso ? proceso.cargo : '';
+  document.getElementById('p-cliente').value = proceso ? proceso.cliente : '';
+  document.getElementById('p-confidencial').checked = proceso ? !!proceso.confidencial : false;
+  document.getElementById('p-renta').value = proceso ? (proceso.renta||'') : '';
+  document.getElementById('p-fasignacion').value = proceso ? (proceso.fechaAsignacion||'') : new Date().toISOString().slice(0,10);
+  document.getElementById('p-flimite').value = proceso ? (proceso.fechaLimite||'') : '';
+  document.getElementById('p-estado').value = proceso ? proceso.estado : 'Pendiente';
+  document.getElementById('p-postulados').value = proceso ? (proceso.postulados||0) : 0;
+  document.getElementById('p-evaluados').value = proceso ? (proceso.evaluados||0) : 0;
+  document.getElementById('p-enviados').value = proceso ? (proceso.enviados||0) : 0;
+  document.getElementById('p-notas').value = proceso ? (proceso.notas||'') : '';
+  document.getElementById('file-current').textContent = proceso && proceso.archivoNombre ? `Archivo actual: ${proceso.archivoNombre}` : '';
+  candidatosCVsTemp = (proceso && Array.isArray(proceso.candidatosCVs)) ? proceso.candidatosCVs.map(c => ({...c})) : [];
+  renderCVRows();
+  overlayProceso.classList.remove('hidden');
+}
+function cerrarModalProceso(){ overlayProceso.classList.add('hidden'); formProceso.reset(); candidatosCVsTemp = []; renderCVRows(); }
+
+document.getElementById('btn-new-proceso').onclick = () => abrirModalProceso(null);
+document.getElementById('btn-cancel-proceso').onclick = cerrarModalProceso;
+overlayProceso.addEventListener('click', (e) => { if(e.target === overlayProceso) cerrarModalProceso(); });
+
+const dropzone = document.getElementById('dropzone');
+const dropzoneText = document.getElementById('dropzone-text');
+const inputArchivo = document.getElementById('p-archivo');
+
+function manejarArchivoSeleccionado(file){
+  if(!file) return;
+  const tiposValidos = ['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+  const nombreValido = /\.(pdf|doc|docx)$/i.test(file.name);
+  if(!tiposValidos.includes(file.type) && !nombreValido){
+    alert('Solo se pueden adjuntar archivos Word (.doc, .docx) o PDF.');
+    return;
+  }
+  archivoTemp = { nombre: file.name, tipo: file.type, blob: file };
+  dropzoneText.textContent = `📎 ${file.name}`;
+}
+
+inputArchivo.addEventListener('change', (e) => manejarArchivoSeleccionado(e.target.files[0]));
+
+['dragenter','dragover'].forEach(evt => {
+  dropzone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.add('dragover'); });
+});
+['dragleave','dragend'].forEach(evt => {
+  dropzone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); dropzone.classList.remove('dragover'); });
+});
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  dropzone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if(file){ inputArchivo.files = e.dataTransfer.files; manejarArchivoSeleccionado(file); }
+});
+
+formProceso.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('p-id').value || uid('proc');
+  const existente = procesos.find(p => p.id === id);
+
+  const registro = {
+    id,
+    cargo: document.getElementById('p-cargo').value.trim(),
+    cliente: document.getElementById('p-cliente').value.trim(),
+    confidencial: document.getElementById('p-confidencial').checked,
+    renta: document.getElementById('p-renta').value.trim(),
+    fechaAsignacion: document.getElementById('p-fasignacion').value,
+    fechaLimite: document.getElementById('p-flimite').value,
+    estado: document.getElementById('p-estado').value,
+    postulados: parseInt(document.getElementById('p-postulados').value) || 0,
+    evaluados: parseInt(document.getElementById('p-evaluados').value) || 0,
+    enviados: parseInt(document.getElementById('p-enviados').value) || 0,
+    notas: document.getElementById('p-notas').value.trim(),
+    archivoNombre: existente ? existente.archivoNombre : null,
+    archivoTipo: existente ? existente.archivoTipo : null,
+    archivoBlob: existente ? existente.archivoBlob : null,
+    candidatosCVs: candidatosCVsTemp
+      .filter(c => (c.nombre && c.nombre.trim()) || c.archivoBlob)
+      .map(c => ({...c, nombre: (c.nombre||'').trim()})),
+  };
+  if(archivoTemp){
+    registro.archivoNombre = archivoTemp.nombre;
+    registro.archivoTipo = archivoTemp.tipo;
+    registro.archivoBlob = archivoTemp.blob;
+  }
+
+  try{
+    await dbPut(STORE_PROCESOS, registro);
+    const idx = procesos.findIndex(p => p.id === id);
+    if(idx >= 0) procesos[idx] = registro; else procesos.push(registro);
+    renderTodo();
+    cerrarModalProceso();
+  } catch(err){
+    console.error(err);
+    alert('No se pudo guardar el proceso. Intenta nuevamente.');
+  }
+});
+
+document.getElementById('board-procesos').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const proceso = procesos.find(p => p.id === id);
+  if(!proceso) return;
+
+  if(btn.dataset.action === 'editar'){
+    abrirModalProceso(proceso);
+  } else if(btn.dataset.action === 'eliminar'){
+    if(confirm(`¿Eliminar el proceso "${proceso.cargo} — ${proceso.cliente}"? Esta acción no se puede deshacer.`)){
+      try{
+        await dbDelete(STORE_PROCESOS, id);
+        procesos = procesos.filter(p => p.id !== id);
+        renderTodo();
+      } catch(err){ console.error(err); alert('No se pudo eliminar el proceso.'); }
+    }
+  } else if(btn.dataset.action === 'descargar'){
+    e.preventDefault();
+    if(proceso.archivoBlob){
+      const url = URL.createObjectURL(proceso.archivoBlob);
+      const a = document.createElement('a');
+      a.href = url; a.download = proceso.archivoNombre; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+  } else if(btn.dataset.action === 'descargar-cv'){
+    e.preventDefault();
+    const cv = (proceso.candidatosCVs||[]).find(c => c.id === btn.dataset.cvid);
+    if(cv && cv.archivoBlob){
+      const url = URL.createObjectURL(cv.archivoBlob);
+      const a = document.createElement('a');
+      a.href = url; a.download = cv.archivoNombre; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+  }
+});
+
+document.getElementById('f-estado-procesos').addEventListener('change', (e) => { filtrosProcesos.estado = e.target.value; renderBoardProcesos(); });
+document.getElementById('f-sort-procesos').addEventListener('change', (e) => { filtrosProcesos.orden = e.target.value; renderBoardProcesos(); });
+document.getElementById('search-procesos').addEventListener('input', (e) => { filtrosProcesos.busqueda = e.target.value; renderBoardProcesos(); });
+
+/* ---------- Modal Evaluación ---------- */
+const overlayEvaluacion = document.getElementById('modal-evaluacion-overlay');
+const formEvaluacion = document.getElementById('evaluacion-form');
+
+function abrirModalEvaluacion(ev){
+  document.getElementById('modal-evaluacion-title').textContent = ev ? 'Editar evaluación' : 'Nueva evaluación';
+  document.getElementById('e-id').value = ev ? ev.id : '';
+  document.getElementById('e-rut').value = ev ? (ev.rut||'') : '';
+  document.getElementById('e-candidato').value = ev ? ev.candidato : '';
+  document.getElementById('e-cargo').value = ev ? ev.cargo : '';
+  document.getElementById('e-cliente').value = ev ? (ev.cliente||'') : '';
+  document.getElementById('e-solicitante').value = ev ? (ev.solicitante||'') : '';
+  document.getElementById('e-ciudad').value = ev ? (ev.ciudad||'') : '';
+  document.getElementById('e-fevaluacion').value = ev ? (ev.fechaEvaluacion||'') : new Date().toISOString().slice(0,10);
+  document.getElementById('e-fentrega').value = ev ? (ev.fechaEntrega||'') : '';
+  document.getElementById('e-estado').value = ev ? ev.estado : 'Pendiente';
+  document.getElementById('e-notas').value = ev ? (ev.notas||'') : '';
+  overlayEvaluacion.classList.remove('hidden');
+}
+function cerrarModalEvaluacion(){ overlayEvaluacion.classList.add('hidden'); formEvaluacion.reset(); }
+
+document.getElementById('btn-new-evaluacion').onclick = () => abrirModalEvaluacion(null);
+document.getElementById('btn-cancel-evaluacion').onclick = cerrarModalEvaluacion;
+overlayEvaluacion.addEventListener('click', (e) => { if(e.target === overlayEvaluacion) cerrarModalEvaluacion(); });
+
+formEvaluacion.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = document.getElementById('e-id').value || uid('eval');
+
+  const registro = {
+    id,
+    rut: document.getElementById('e-rut').value.trim(),
+    candidato: document.getElementById('e-candidato').value.trim(),
+    cargo: document.getElementById('e-cargo').value.trim(),
+    cliente: document.getElementById('e-cliente').value.trim(),
+    solicitante: document.getElementById('e-solicitante').value.trim(),
+    ciudad: document.getElementById('e-ciudad').value.trim(),
+    fechaEvaluacion: document.getElementById('e-fevaluacion').value,
+    fechaEntrega: document.getElementById('e-fentrega').value,
+    estado: document.getElementById('e-estado').value,
+    notas: document.getElementById('e-notas').value.trim(),
+  };
+
+  try{
+    await dbPut(STORE_EVALUACIONES, registro);
+    const idx = evaluaciones.findIndex(x => x.id === id);
+    if(idx >= 0) evaluaciones[idx] = registro; else evaluaciones.push(registro);
+    renderTodo();
+    cerrarModalEvaluacion();
+  } catch(err){
+    console.error(err);
+    alert('No se pudo guardar la evaluación. Intenta nuevamente.');
+  }
+});
+
+document.getElementById('board-evaluaciones').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-action]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const ev = evaluaciones.find(x => x.id === id);
+  if(!ev) return;
+
+  if(btn.dataset.action === 'editar'){
+    abrirModalEvaluacion(ev);
+  } else if(btn.dataset.action === 'eliminar'){
+    if(confirm(`¿Eliminar la evaluación de "${ev.candidato}"? Esta acción no se puede deshacer.`)){
+      try{
+        await dbDelete(STORE_EVALUACIONES, id);
+        evaluaciones = evaluaciones.filter(x => x.id !== id);
+        renderTodo();
+      } catch(err){ console.error(err); alert('No se pudo eliminar la evaluación.'); }
+    }
+  }
+});
+
+document.getElementById('f-estado-evaluaciones').addEventListener('change', (e) => { filtrosEvaluaciones.estado = e.target.value; renderBoardEvaluaciones(); });
+document.getElementById('f-sort-evaluaciones').addEventListener('change', (e) => { filtrosEvaluaciones.orden = e.target.value; renderBoardEvaluaciones(); });
+document.getElementById('search-evaluaciones').addEventListener('input', (e) => { filtrosEvaluaciones.busqueda = e.target.value; renderBoardEvaluaciones(); });
+
+/* ---------- Integración con Google Calendar ---------- */
+// IMPORTANTE: reemplaza este valor por tu propio Client ID de Google Cloud Console
+// (Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web)
+const GOOGLE_CLIENT_ID = '311184824336-mrpk9qbbd2ff2rghjo832nipd97kth9p.apps.googleusercontent.com';
+
+let tokenClient = null;
+let googleAccessToken = null;
+
+function escapeRegExp(str){
+  return (str||'').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function sugerirProcesoIdPorTitulo(titulo){
+  if(!titulo || !procesos.length) return '';
+  const tituloLower = titulo.toLowerCase();
+  const encontrado = procesos.find(p => p.cargo && tituloLower.includes(p.cargo.toLowerCase()));
+  return encontrado ? encontrado.id : '';
+}
+
+function extraerNombreDeTitulo(titulo, procesoId){
+  if(!procesoId) return titulo.trim();
+  const proceso = procesos.find(p => p.id === procesoId);
+  if(!proceso || !proceso.cargo) return titulo.trim();
+  let resto = titulo.replace(new RegExp(escapeRegExp(proceso.cargo), 'i'), '');
+  resto = resto.replace(/entrevista|evaluaci[oó]n(?:\s+psicolaboral)?|reuni[oó]n|candidato|con|de|:|\-|\|/gi, ' ');
+  resto = resto.replace(/\s+/g, ' ').trim();
+  return resto || titulo.trim();
+}
+
+function formatearHoraEvento(evento){
+  if(evento.start && evento.start.dateTime){
+    const d = new Date(evento.start.dateTime);
+    return d.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit' });
+  }
+  return 'Todo el día';
+}
+
+function analizarEvento(evento){
+  const titulo = evento.summary || '(Sin título)';
+  const procesoIdSugerido = sugerirProcesoIdPorTitulo(titulo);
+  const nombre = extraerNombreDeTitulo(titulo, procesoIdSugerido);
+  return { tituloOriginal: titulo, nombre, procesoIdSugerido, hora: formatearHoraEvento(evento) };
+}
+
+function inicioFinHoy(){
+  const ahora = new Date();
+  const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 0, 0, 0);
+  const fin = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 23, 59, 59);
+  return { timeMin: inicio.toISOString(), timeMax: fin.toISOString() };
+}
+
+const overlayCalendario = document.getElementById('modal-calendario-overlay');
+const calendarioResultados = document.getElementById('calendario-resultados');
+const calendarioConectarWrap = document.getElementById('calendario-conectar');
+
+document.getElementById('btn-abrir-calendario').addEventListener('click', () => {
+  calendarioResultados.innerHTML = '';
+  overlayCalendario.classList.remove('hidden');
+  if(googleAccessToken){
+    cargarEventosDeHoy();
+  }
+});
+document.getElementById('btn-cerrar-calendario').addEventListener('click', () => overlayCalendario.classList.add('hidden'));
+overlayCalendario.addEventListener('click', (e) => { if(e.target === overlayCalendario) overlayCalendario.classList.add('hidden'); });
+
+function inicializarGoogleAuth(){
+  if(typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2){
+    return false;
+  }
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: 'https://www.googleapis.com/auth/calendar.readonly',
+    callback: (respuesta) => {
+      if(respuesta.error){
+        alert('No se pudo conectar con Google Calendar: ' + respuesta.error);
+        return;
+      }
+      googleAccessToken = respuesta.access_token;
+      cargarEventosDeHoy();
+    }
+  });
+  return true;
+}
+
+document.getElementById('btn-conectar-calendar').addEventListener('click', () => {
+  if(GOOGLE_CLIENT_ID.includes('TU_CLIENT_ID_AQUI')){
+    alert('Falta configurar el Client ID de Google en el archivo. Revisa las instrucciones que te dieron para crearlo en Google Cloud Console y reemplázalo en el código (busca GOOGLE_CLIENT_ID).');
+    return;
+  }
+  if(!tokenClient){
+    const ok = inicializarGoogleAuth();
+    if(!ok){
+      alert('No se pudo cargar el sistema de acceso de Google. Revisa tu conexión a internet e inténtalo de nuevo.');
+      return;
+    }
+  }
+  tokenClient.requestAccessToken();
+});
+
+async function cargarEventosDeHoy(){
+  calendarioResultados.innerHTML = `<div class="ext-hint">Leyendo tu calendario de hoy...</div>`;
+  try{
+    const { timeMin, timeMax } = inicioFinHoy();
+    const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime`;
+    const resp = await fetch(url, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+    const data = await resp.json();
+    if(data.error){
+      throw new Error(data.error.message || 'Error al leer el calendario.');
+    }
+    const eventos = (data.items || []).map(analizarEvento);
+    renderEventosCalendario(eventos);
+  } catch(err){
+    console.error(err);
+    calendarioResultados.innerHTML = `<div class="ext-hint">No se pudo leer el calendario: ${escapeHTML(err.message)}</div>`;
+  }
+}
+
+function renderEventosCalendario(eventos){
+  if(!eventos.length){
+    calendarioResultados.innerHTML = `<div class="ext-hint">No tienes eventos agendados para hoy.</div>`;
+    return;
+  }
+  if(!procesos.length){
+    calendarioResultados.innerHTML = `<div class="ext-hint">Tienes eventos hoy, pero aún no tienes procesos creados para anexarlos. Crea primero el proceso.</div>`;
+    return;
+  }
+
+  const opcionesProceso = procesos.map(p => `<option value="${p.id}">${escapeHTML(p.cargo)} — ${escapeHTML(p.cliente)}</option>`).join('');
+
+  calendarioResultados.innerHTML = eventos.map((ev, i) => `
+    <div class="cv-block" data-idx="${i}">
+      <div style="font-size:12px; color:var(--ink-soft); margin-bottom:6px;">🕐 ${ev.hora} — "${escapeHTML(ev.tituloOriginal)}"</div>
+      <div class="ext-row">
+        <input type="checkbox" class="ext-check" data-idx="${i}" ${ev.procesoIdSugerido ? 'checked' : ''}>
+        <input type="text" class="ext-nombre" data-idx="${i}" value="${escapeAttr(ev.nombre)}" placeholder="Nombre candidato">
+        <select class="ext-proceso" data-idx="${i}">
+          <option value="">Elegir proceso...</option>
+          ${opcionesProceso}
+        </select>
+      </div>
+    </div>
+  `).join('') + `<button type="button" class="btn-ai" id="btn-confirmar-calendario" style="margin-top:6px;">Agregar candidatos seleccionados a sus procesos</button>`;
+
+  eventos.forEach((ev, i) => {
+    if(ev.procesoIdSugerido){
+      const select = calendarioResultados.querySelector(`.ext-proceso[data-idx="${i}"]`);
+      if(select) select.value = ev.procesoIdSugerido;
+    }
+  });
+
+  document.getElementById('btn-confirmar-calendario').addEventListener('click', async () => {
+    const checks = calendarioResultados.querySelectorAll('.ext-check');
+    const cambiosPorProceso = {};
+    let agregados = 0;
+
+    checks.forEach(chk => {
+      if(!chk.checked) return;
+      const idx = chk.dataset.idx;
+      const nombre = calendarioResultados.querySelector(`.ext-nombre[data-idx="${idx}"]`).value.trim();
+      const procesoId = calendarioResultados.querySelector(`.ext-proceso[data-idx="${idx}"]`).value;
+      if(!nombre || !procesoId) return;
+      if(!cambiosPorProceso[procesoId]) cambiosPorProceso[procesoId] = [];
+      cambiosPorProceso[procesoId].push({ id: uid('cv'), nombre, archivoNombre:null, archivoTipo:null, archivoBlob:null, feedback:'', resultado:'Pendiente' });
+      agregados++;
+    });
+
+    if(agregados === 0){
+      alert('Selecciona al menos un candidato con un proceso asignado.');
+      return;
+    }
+
+    try{
+      for(const procesoId of Object.keys(cambiosPorProceso)){
+        const proceso = procesos.find(p => p.id === procesoId);
+        if(!proceso) continue;
+        proceso.candidatosCVs = [...(proceso.candidatosCVs||[]), ...cambiosPorProceso[procesoId]];
+        await dbPut(STORE_PROCESOS, proceso);
+      }
+      renderTodo();
+      overlayCalendario.classList.add('hidden');
+      alert(`Se agregaron ${agregados} candidato(s) a sus procesos.`);
+    } catch(err){
+      console.error(err);
+      alert('No se pudieron guardar los candidatos del calendario.');
+    }
+  });
+}
+
+/* ---------- Exportar / Importar respaldo ---------- */
+function blobToBase64(blob){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+function base64ToBlob(base64, tipo){
+  const bytes = atob(base64);
+  const arr = new Uint8Array(bytes.length);
+  for(let i=0;i<bytes.length;i++) arr[i] = bytes.charCodeAt(i);
+  return new Blob([arr], { type: tipo });
+}
+
+document.getElementById('btn-export').addEventListener('click', async () => {
+  try{
+    const procesosExport = await Promise.all(procesos.map(async p => {
+      const copia = {...p};
+      delete copia.archivoBlob;
+      if(p.archivoBlob) copia.archivoBase64 = await blobToBase64(p.archivoBlob);
+      if(Array.isArray(p.candidatosCVs)){
+        copia.candidatosCVs = await Promise.all(p.candidatosCVs.map(async c => {
+          const cCopia = {...c};
+          delete cCopia.archivoBlob;
+          if(c.archivoBlob) cCopia.archivoBase64 = await blobToBase64(c.archivoBlob);
+          return cCopia;
+        }));
+      }
+      return copia;
+    }));
+    const paquete = { procesos: procesosExport, evaluaciones };
+    const blob = new Blob([JSON.stringify(paquete, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `respaldo_deneb_${new Date().toISOString().slice(0,10)}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  } catch(err){ console.error(err); alert('No se pudo generar el respaldo.'); }
+});
+
+document.getElementById('btn-import').addEventListener('click', () => document.getElementById('import-input').click());
+
+document.getElementById('import-input').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const texto = await file.text();
+    const datos = JSON.parse(texto);
+    const nuevosProcesos = Array.isArray(datos.procesos) ? datos.procesos : (Array.isArray(datos) ? datos : []);
+    const nuevasEvaluaciones = Array.isArray(datos.evaluaciones) ? datos.evaluaciones : [];
+
+    if(!confirm(`Se importarán ${nuevosProcesos.length} proceso(s) y ${nuevasEvaluaciones.length} evaluación(es). Los registros existentes con el mismo ID se sobrescribirán. ¿Continuar?`)) return;
+
+    for(const item of nuevosProcesos){
+      const registro = {...item};
+      if(item.archivoBase64){
+        registro.archivoBlob = base64ToBlob(item.archivoBase64, item.archivoTipo || 'application/octet-stream');
+      }
+      delete registro.archivoBase64;
+      if(Array.isArray(item.candidatosCVs)){
+        registro.candidatosCVs = item.candidatosCVs.map(c => {
+          const cCopia = {...c};
+          if(c.archivoBase64){
+            cCopia.archivoBlob = base64ToBlob(c.archivoBase64, c.archivoTipo || 'application/octet-stream');
+          }
+          delete cCopia.archivoBase64;
+          return cCopia;
+        });
+      }
+      await dbPut(STORE_PROCESOS, registro);
+    }
+    for(const item of nuevasEvaluaciones){
+      await dbPut(STORE_EVALUACIONES, item);
+    }
+    procesos = await dbGetAll(STORE_PROCESOS);
+    evaluaciones = await dbGetAll(STORE_EVALUACIONES);
+    renderTodo();
+    alert('Importación completada.');
+  } catch(err){
+    console.error(err);
+    alert('No se pudo leer el archivo de respaldo. Verifica que sea un JSON exportado desde esta misma plataforma.');
+  } finally {
+    e.target.value = '';
+  }
+});
+
+/* ---------- Inicio ---------- */
+(async function init(){
+  try{
+    db = await openDB();
+    procesos = await dbGetAll(STORE_PROCESOS);
+    evaluaciones = await dbGetAll(STORE_EVALUACIONES);
+    renderTodo();
+  } catch(err){
+    console.error(err);
+    alert('No se pudo inicializar el almacenamiento local de este navegador.');
+  }
+})();
+</script>
+
+</body>
+</html>
