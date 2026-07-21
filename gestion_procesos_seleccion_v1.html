@@ -483,6 +483,39 @@
   .ext-row select{flex:1.4;}
   .ext-hint{font-size:12.5px; color:var(--ink-soft); margin-bottom:14px; margin-top:-6px;}
 
+  .toast-container{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    z-index:100;
+  }
+  .toast{
+    background:var(--ink);
+    color:#fff;
+    padding:12px 16px;
+    border-radius:8px;
+    font-size:13.5px;
+    max-width:320px;
+    box-shadow:0 4px 14px rgba(0,0,0,.18);
+    animation:toast-in .2s ease;
+  }
+  @keyframes toast-in{
+    from{opacity:0; transform:translateY(8px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .badge-pendiente-btn{
+    background:var(--terracotta);
+    color:#fff;
+    font-size:11px;
+    font-weight:700;
+    border-radius:20px;
+    padding:2px 7px;
+    margin-left:6px;
+  }
+
   .badge.confidencial{
     background:var(--terracotta-bg);
     color:var(--terracotta);
@@ -803,6 +836,8 @@
     </div>
   </div>
 </div>
+
+<div class="toast-container" id="toast-container"></div>
 
 <script>
 /* ---------- IndexedDB ---------- */
@@ -1479,6 +1514,29 @@ document.getElementById('f-estado-evaluaciones').addEventListener('change', (e) 
 document.getElementById('f-sort-evaluaciones').addEventListener('change', (e) => { filtrosEvaluaciones.orden = e.target.value; renderBoardEvaluaciones(); });
 document.getElementById('search-evaluaciones').addEventListener('input', (e) => { filtrosEvaluaciones.busqueda = e.target.value; renderBoardEvaluaciones(); });
 
+/* ---------- Avisos discretos (toast) ---------- */
+function mostrarToast(mensaje){
+  const cont = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = mensaje;
+  cont.appendChild(toast);
+  setTimeout(() => toast.remove(), 6000);
+}
+
+/* ---------- Registro de eventos de calendario ya procesados ---------- */
+const CALENDAR_PROCESADOS_KEY = 'calendar_eventos_procesados';
+
+function obtenerProcesados(){
+  try{ return JSON.parse(localStorage.getItem(CALENDAR_PROCESADOS_KEY) || '[]'); }
+  catch(e){ return []; }
+}
+function marcarProcesados(ids){
+  const actuales = obtenerProcesados();
+  const nuevos = [...new Set([...actuales, ...ids])];
+  localStorage.setItem(CALENDAR_PROCESADOS_KEY, JSON.stringify(nuevos));
+}
+
 /* ---------- Integración con Google Calendar ---------- */
 // IMPORTANTE: reemplaza este valor por tu propio Client ID de Google Cloud Console
 // (Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web)
@@ -1509,36 +1567,52 @@ function extraerNombreDeTitulo(titulo, procesoId){
 }
 
 function formatearHoraEvento(evento){
+  const opcionesFecha = { day:'2-digit', month:'2-digit' };
   if(evento.start && evento.start.dateTime){
     const d = new Date(evento.start.dateTime);
-    return d.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit' });
+    return `${d.toLocaleDateString('es-CL', opcionesFecha)} ${d.toLocaleTimeString('es-CL', { hour:'2-digit', minute:'2-digit' })}`;
   }
-  return 'Todo el día';
+  if(evento.start && evento.start.date){
+    const d = new Date(evento.start.date + 'T00:00:00');
+    return `${d.toLocaleDateString('es-CL', opcionesFecha)} · Todo el día`;
+  }
+  return 'Sin fecha';
 }
 
 function analizarEvento(evento){
   const titulo = evento.summary || '(Sin título)';
   const procesoIdSugerido = sugerirProcesoIdPorTitulo(titulo);
   const nombre = extraerNombreDeTitulo(titulo, procesoIdSugerido);
-  return { tituloOriginal: titulo, nombre, procesoIdSugerido, hora: formatearHoraEvento(evento) };
+  return { id: evento.id, tituloOriginal: titulo, nombre, procesoIdSugerido, hora: formatearHoraEvento(evento) };
 }
 
-function inicioFinHoy(){
+function inicioFinRango(){
   const ahora = new Date();
   const inicio = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 0, 0, 0);
-  const fin = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 23, 59, 59);
+  const fin = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 6, 23, 59, 59);
   return { timeMin: inicio.toISOString(), timeMax: fin.toISOString() };
 }
 
 const overlayCalendario = document.getElementById('modal-calendario-overlay');
 const calendarioResultados = document.getElementById('calendario-resultados');
 const calendarioConectarWrap = document.getElementById('calendario-conectar');
+const btnAbrirCalendario = document.getElementById('btn-abrir-calendario');
+
+function actualizarBadgePendientes(cantidad){
+  const base = '📅 Candidatos de hoy (Calendar)';
+  btnAbrirCalendario.innerHTML = cantidad > 0
+    ? `${base} <span class="badge-pendiente-btn">${cantidad}</span>`
+    : base;
+}
+
+let pendientesRevision = [];
 
 document.getElementById('btn-abrir-calendario').addEventListener('click', () => {
-  calendarioResultados.innerHTML = '';
   overlayCalendario.classList.remove('hidden');
   if(googleAccessToken){
-    cargarEventosDeHoy();
+    renderPendientesCalendario(pendientesRevision);
+  } else {
+    calendarioResultados.innerHTML = `<div class="ext-hint">Conéctate primero con Google Calendar.</div>`;
   }
 });
 document.getElementById('btn-cerrar-calendario').addEventListener('click', () => overlayCalendario.classList.add('hidden'));
@@ -1553,11 +1627,13 @@ function inicializarGoogleAuth(){
     scope: 'https://www.googleapis.com/auth/calendar.readonly',
     callback: (respuesta) => {
       if(respuesta.error){
-        alert('No se pudo conectar con Google Calendar: ' + respuesta.error);
+        if(respuesta.error !== 'interaction_required' && respuesta.error !== 'access_denied'){
+          alert('No se pudo conectar con Google Calendar: ' + respuesta.error);
+        }
         return;
       }
       googleAccessToken = respuesta.access_token;
-      cargarEventosDeHoy();
+      sincronizarCalendario();
     }
   });
   return true;
@@ -1565,7 +1641,7 @@ function inicializarGoogleAuth(){
 
 document.getElementById('btn-conectar-calendar').addEventListener('click', () => {
   if(GOOGLE_CLIENT_ID.includes('TU_CLIENT_ID_AQUI')){
-    alert('Falta configurar el Client ID de Google en el archivo. Revisa las instrucciones que te dieron para crearlo en Google Cloud Console y reemplázalo en el código (busca GOOGLE_CLIENT_ID).');
+    alert('Falta configurar el Client ID de Google en el archivo.');
     return;
   }
   if(!tokenClient){
@@ -1575,44 +1651,94 @@ document.getElementById('btn-conectar-calendar').addEventListener('click', () =>
       return;
     }
   }
-  tokenClient.requestAccessToken();
+  tokenClient.requestAccessToken({ prompt: 'consent' });
 });
 
-async function cargarEventosDeHoy(){
-  calendarioResultados.innerHTML = `<div class="ext-hint">Leyendo tu calendario de hoy...</div>`;
+// Intento de conexión silenciosa al abrir la plataforma: si ya autorizaste antes,
+// sincroniza sola sin pedirte que hagas clic en nada.
+function intentarConexionSilenciosa(){
+  if(GOOGLE_CLIENT_ID.includes('TU_CLIENT_ID_AQUI')) return;
+  if(!inicializarGoogleAuth()) return;
+  tokenClient.requestAccessToken({ prompt: '' });
+}
+
+async function sincronizarCalendario(){
   try{
-    const { timeMin, timeMax } = inicioFinHoy();
+    const { timeMin, timeMax } = inicioFinRango();
     const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime`;
     const resp = await fetch(url, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
     const data = await resp.json();
-    if(data.error){
-      throw new Error(data.error.message || 'Error al leer el calendario.');
+    if(data.error){ throw new Error(data.error.message || 'Error al leer el calendario.'); }
+
+    const procesadosIds = obtenerProcesados();
+    const eventosNuevos = (data.items || [])
+      .filter(ev => !procesadosIds.includes(ev.id))
+      .map(analizarEvento);
+
+    if(!eventosNuevos.length) return;
+
+    const confidentes = eventosNuevos.filter(ev => ev.procesoIdSugerido);
+    const dudosos = eventosNuevos.filter(ev => !ev.procesoIdSugerido);
+
+    let agregadosAuto = 0;
+    const idsMarcar = [];
+
+    for(const ev of confidentes){
+      const proceso = procesos.find(p => p.id === ev.procesoIdSugerido);
+      if(!proceso) continue;
+      proceso.candidatosCVs = [...(proceso.candidatosCVs||[]), {
+        id: uid('cv'), nombre: ev.nombre, archivoNombre:null, archivoTipo:null, archivoBlob:null, feedback:'', resultado:'Pendiente'
+      }];
+      await dbPut(STORE_PROCESOS, proceso);
+      idsMarcar.push(ev.id);
+      agregadosAuto++;
     }
-    const eventos = (data.items || []).map(analizarEvento);
-    renderEventosCalendario(eventos);
+
+    if(idsMarcar.length){
+      marcarProcesados(idsMarcar);
+      renderTodo();
+    }
+
+    pendientesRevision = [...pendientesRevision, ...dudosos];
+    actualizarBadgePendientes(pendientesRevision.length);
+
+    if(agregadosAuto > 0 || dudosos.length > 0){
+      let msg = '';
+      if(agregadosAuto > 0) msg += `✅ ${agregadosAuto} candidato(s) agregado(s) automáticamente desde tu calendario. `;
+      if(dudosos.length > 0) msg += `${dudosos.length} evento(s) necesitan que elijas el proceso manualmente.`;
+      mostrarToast(msg.trim());
+    }
+
+    if(!overlayCalendario.classList.contains('hidden')){
+      renderPendientesCalendario(pendientesRevision);
+    }
   } catch(err){
     console.error(err);
-    calendarioResultados.innerHTML = `<div class="ext-hint">No se pudo leer el calendario: ${escapeHTML(err.message)}</div>`;
   }
 }
 
-function renderEventosCalendario(eventos){
+function renderPendientesCalendario(eventos){
+  if(!googleAccessToken){
+    calendarioResultados.innerHTML = `<div class="ext-hint">Conéctate primero con Google Calendar.</div>`;
+    return;
+  }
   if(!eventos.length){
-    calendarioResultados.innerHTML = `<div class="ext-hint">No tienes eventos agendados para hoy.</div>`;
+    calendarioResultados.innerHTML = `<div class="ext-hint">No hay eventos pendientes por revisar. Los candidatos que se reconocen con seguridad se agregan solos a su proceso.</div>`;
     return;
   }
   if(!procesos.length){
-    calendarioResultados.innerHTML = `<div class="ext-hint">Tienes eventos hoy, pero aún no tienes procesos creados para anexarlos. Crea primero el proceso.</div>`;
+    calendarioResultados.innerHTML = `<div class="ext-hint">Tienes eventos pendientes, pero aún no tienes procesos creados para anexarlos.</div>`;
     return;
   }
 
   const opcionesProceso = procesos.map(p => `<option value="${p.id}">${escapeHTML(p.cargo)} — ${escapeHTML(p.cliente)}</option>`).join('');
 
-  calendarioResultados.innerHTML = eventos.map((ev, i) => `
+  calendarioResultados.innerHTML = `<div class="ext-hint">Estos eventos no calzaron con seguridad con ningún cargo. Marca la casilla y elige el proceso de los que quieras agregar; los que dejes sin marcar se descartarán y no volverán a aparecer.</div>` +
+    eventos.map((ev, i) => `
     <div class="cv-block" data-idx="${i}">
       <div style="font-size:12px; color:var(--ink-soft); margin-bottom:6px;">🕐 ${ev.hora} — "${escapeHTML(ev.tituloOriginal)}"</div>
       <div class="ext-row">
-        <input type="checkbox" class="ext-check" data-idx="${i}" ${ev.procesoIdSugerido ? 'checked' : ''}>
+        <input type="checkbox" class="ext-check" data-idx="${i}">
         <input type="text" class="ext-nombre" data-idx="${i}" value="${escapeAttr(ev.nombre)}" placeholder="Nombre candidato">
         <select class="ext-proceso" data-idx="${i}">
           <option value="">Elegir proceso...</option>
@@ -1620,23 +1746,19 @@ function renderEventosCalendario(eventos){
         </select>
       </div>
     </div>
-  `).join('') + `<button type="button" class="btn-ai" id="btn-confirmar-calendario" style="margin-top:6px;">Agregar candidatos seleccionados a sus procesos</button>`;
-
-  eventos.forEach((ev, i) => {
-    if(ev.procesoIdSugerido){
-      const select = calendarioResultados.querySelector(`.ext-proceso[data-idx="${i}"]`);
-      if(select) select.value = ev.procesoIdSugerido;
-    }
-  });
+  `).join('') + `<button type="button" class="btn-ai" id="btn-confirmar-calendario" style="margin-top:6px;">Aplicar (agregar marcados y descartar el resto)</button>`;
 
   document.getElementById('btn-confirmar-calendario').addEventListener('click', async () => {
     const checks = calendarioResultados.querySelectorAll('.ext-check');
     const cambiosPorProceso = {};
+    const idsAhoraTratados = [];
     let agregados = 0;
 
     checks.forEach(chk => {
-      if(!chk.checked) return;
       const idx = chk.dataset.idx;
+      const ev = eventos[idx];
+      idsAhoraTratados.push(ev.id);
+      if(!chk.checked) return;
       const nombre = calendarioResultados.querySelector(`.ext-nombre[data-idx="${idx}"]`).value.trim();
       const procesoId = calendarioResultados.querySelector(`.ext-proceso[data-idx="${idx}"]`).value;
       if(!nombre || !procesoId) return;
@@ -1645,11 +1767,6 @@ function renderEventosCalendario(eventos){
       agregados++;
     });
 
-    if(agregados === 0){
-      alert('Selecciona al menos un candidato con un proceso asignado.');
-      return;
-    }
-
     try{
       for(const procesoId of Object.keys(cambiosPorProceso)){
         const proceso = procesos.find(p => p.id === procesoId);
@@ -1657,9 +1774,12 @@ function renderEventosCalendario(eventos){
         proceso.candidatosCVs = [...(proceso.candidatosCVs||[]), ...cambiosPorProceso[procesoId]];
         await dbPut(STORE_PROCESOS, proceso);
       }
+      marcarProcesados(idsAhoraTratados);
+      pendientesRevision = pendientesRevision.filter(ev => !idsAhoraTratados.includes(ev.id));
+      actualizarBadgePendientes(pendientesRevision.length);
       renderTodo();
-      overlayCalendario.classList.add('hidden');
-      alert(`Se agregaron ${agregados} candidato(s) a sus procesos.`);
+      renderPendientesCalendario(pendientesRevision);
+      mostrarToast(`✅ ${agregados} candidato(s) agregado(s). El resto se descartó.`);
     } catch(err){
       console.error(err);
       alert('No se pudieron guardar los candidatos del calendario.');
@@ -1761,6 +1881,7 @@ document.getElementById('import-input').addEventListener('change', async (e) => 
     procesos = await dbGetAll(STORE_PROCESOS);
     evaluaciones = await dbGetAll(STORE_EVALUACIONES);
     renderTodo();
+    setTimeout(intentarConexionSilenciosa, 800);
   } catch(err){
     console.error(err);
     alert('No se pudo inicializar el almacenamiento local de este navegador.');
